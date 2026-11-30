@@ -52,6 +52,28 @@ class CustomerData extends Authenticatable
     }
 
     /**
+     * The customer's own outlet followed by the outlets linked to it (linked_outlet_ids), as account numbers.
+     *
+     * @return list<int>
+     */
+    public function outletIds(): array
+    {
+        $linked = array_map('intval', explode(',', (string) $this->linked_outlet_ids));
+
+        return array_values(array_unique(array_filter([(int) $this->acctno, ...$linked])));
+    }
+
+    public function hasActiveBackup(): bool
+    {
+        return CustomerBackup::where('acctno', $this->acctno)->where('active', 1)->exists();
+    }
+
+    public function hasActiveStockAccess(): bool
+    {
+        return CustomerStockAccess::where('acctno', $this->acctno)->where('active', 1)->exists();
+    }
+
+    /**
      * Prepare a date for array / JSON serialization.
      *
      * @param  \DateTimeInterface  $date

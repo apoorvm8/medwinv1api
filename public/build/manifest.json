@@ -1,0 +1,132 @@
+{
+  "_Input-C-4JFicQ.js": {
+    "file": "assets/Input-C-4JFicQ.js",
+    "name": "Input",
+    "imports": [
+      "_http-DIR-q405.js",
+      "_dist-C-SJNnD6.js"
+    ]
+  },
+  "_Spinner-Ghy3b7tO.js": {
+    "file": "assets/Spinner-Ghy3b7tO.js",
+    "name": "Spinner",
+    "imports": [
+      "_http-DIR-q405.js",
+      "_dist-C-SJNnD6.js",
+      "_Input-C-4JFicQ.js",
+      "resources/js/customer/main.ts"
+    ]
+  },
+  "_dist-C-SJNnD6.js": {
+    "file": "assets/dist-C-SJNnD6.js",
+    "name": "dist",
+    "imports": [
+      "_http-DIR-q405.js"
+    ]
+  },
+  "_http-DIR-q405.js": {
+    "file": "assets/http-DIR-q405.js",
+    "name": "http"
+  },
+  "_table-B8YsRpFg.js": {
+    "file": "assets/table-B8YsRpFg.js",
+    "name": "table",
+    "imports": [
+      "_http-DIR-q405.js",
+      "_dist-C-SJNnD6.js",
+      "_Input-C-4JFicQ.js",
+      "resources/js/customer/main.ts"
+    ]
+  },
+  "resources/js/customer/assets/fonts/HKGrotesk-Bold.otf": {
+    "file": "assets/HKGrotesk-Bold--mKn5qXr.otf",
+    "src": "resources/js/customer/assets/fonts/HKGrotesk-Bold.otf"
+  },
+  "resources/js/customer/assets/fonts/HKGrotesk-Medium.otf": {
+    "file": "assets/HKGrotesk-Medium-BRpAJAjR.otf",
+    "src": "resources/js/customer/assets/fonts/HKGrotesk-Medium.otf"
+  },
+  "resources/js/customer/assets/fonts/HKGrotesk-Regular.otf": {
+    "file": "assets/HKGrotesk-Regular-BGkAHKB3.otf",
+    "src": "resources/js/customer/assets/fonts/HKGrotesk-Regular.otf"
+  },
+  "resources/js/customer/assets/fonts/HKGrotesk-SemiBold.otf": {
+    "file": "assets/HKGrotesk-SemiBold-Crto0AnA.otf",
+    "src": "resources/js/customer/assets/fonts/HKGrotesk-SemiBold.otf"
+  },
+  "resources/js/customer/features/account/pages/ChangePasswordPage.vue": {
+    "file": "assets/ChangePasswordPage-CXU4ASp9.js",
+    "name": "ChangePasswordPage",
+    "src": "resources/js/customer/features/account/pages/ChangePasswordPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_http-DIR-q405.js",
+      "_dist-C-SJNnD6.js",
+      "resources/js/customer/main.ts",
+      "_Input-C-4JFicQ.js",
+      "_Spinner-Ghy3b7tO.js"
+    ]
+  },
+  "resources/js/customer/features/backups/pages/BackupsPage.vue": {
+    "file": "assets/BackupsPage-Bot27HaQ.js",
+    "name": "BackupsPage",
+    "src": "resources/js/customer/features/backups/pages/BackupsPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_http-DIR-q405.js",
+      "resources/js/customer/main.ts",
+      "_table-B8YsRpFg.js",
+      "_dist-C-SJNnD6.js",
+      "_Input-C-4JFicQ.js"
+    ]
+  },
+  "resources/js/customer/features/dashboard/pages/DashboardPage.vue": {
+    "file": "assets/DashboardPage-TOxs0U4y.js",
+    "name": "DashboardPage",
+    "src": "resources/js/customer/features/dashboard/pages/DashboardPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_http-DIR-q405.js",
+      "resources/js/customer/main.ts"
+    ]
+  },
+  "resources/js/customer/features/stock/pages/StockPage.vue": {
+    "file": "assets/StockPage-DFsgdXYr.js",
+    "name": "StockPage",
+    "src": "resources/js/customer/features/stock/pages/StockPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_http-DIR-q405.js",
+      "resources/js/customer/main.ts",
+      "_table-B8YsRpFg.js",
+      "_dist-C-SJNnD6.js",
+      "_Input-C-4JFicQ.js",
+      "_Spinner-Ghy3b7tO.js"
+    ]
+  },
+  "resources/js/customer/main.ts": {
+    "file": "assets/main-E05fn8K6.js",
+    "name": "main",
+    "src": "resources/js/customer/main.ts",
+    "isEntry": true,
+    "imports": [
+      "_dist-C-SJNnD6.js",
+      "_http-DIR-q405.js"
+    ],
+    "dynamicImports": [
+      "resources/js/customer/features/dashboard/pages/DashboardPage.vue",
+      "resources/js/customer/features/backups/pages/BackupsPage.vue",
+      "resources/js/customer/features/stock/pages/StockPage.vue",
+      "resources/js/customer/features/account/pages/ChangePasswordPage.vue"
+    ],
+    "css": [
+      "assets/main-v7kawCam.css"
+    ],
+    "assets": [
+      "assets/HKGrotesk-Regular-BGkAHKB3.otf",
+      "assets/HKGrotesk-Medium-BRpAJAjR.otf",
+      "assets/HKGrotesk-SemiBold-Crto0AnA.otf",
+      "assets/HKGrotesk-Bold--mKn5qXr.otf"
+    ]
+  }
+}

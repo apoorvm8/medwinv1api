@@ -1,0 +1,6 @@
+bootstrap/cache
+public
+storage
+vendor
+composer.lock
+package-lock.json

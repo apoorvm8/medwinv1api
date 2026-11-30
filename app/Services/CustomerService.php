@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Traits\HashIds;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -49,16 +50,16 @@ class CustomerService
          });
       }
 
-      // Get by amc date
+      // Get by amc date: the customers with any of their AMC dates inside the range
+      $amcRange = null;
       if(isset($params['dateFilter'])) {
          $dateFilter = json_decode($params['dateFilter'], true);
          
          // Check Date filter
-         if(isset($dateFilter['date1']) && isset($dateFilter['date2']) && isset($dateFilter['col'])) {
-            $date1 = $dateFilter['date1'];
-            $date2 = $dateFilter['date2'];
-            $col = $dateFilter['col'];
-            $query->whereBetween($col, [$date1, $date2]);
+         if(isset($dateFilter['date1']) && isset($dateFilter['date2'])) {
+            $amcRange = [$dateFilter['date1'], $dateFilter['date2']];
+            $query->select('customer_data.*')
+               ->joinSub($this->amcDueDates($amcRange), 'amc_due', 'amc_due.due_acctno', '=', 'customer_data.acctno');
          }
       }
 
@@ -71,10 +72,36 @@ class CustomerService
 
       if(isset($params['sortOrder']) && $params['sortOrder']) {
          $sortOrder = json_decode($params['sortOrder'], true);
-         $query->orderBy($sortOrder['field'], $sortOrder['sort']);
+         $sortField = $sortOrder['field'];
+
+         // With an AMC date range, AMC DT sorts by the date that put the customer in the list
+         if($amcRange && $sortField == 'nextamcdate') {
+            $sortField = 'amc_due.due_date';
+         }
+
+         $query->orderBy($sortField, $sortOrder['sort']);
       }
 
       return $query->with(['eInvoice', 'customerBackup', 'customerStockAccess', 'customerWhatsapp'])->paginate($params["pageSize"], ['*'], 'page', $params['page']);
+   }
+
+   /**
+    * The customers with an AMC date inside the range, each with the earliest of those dates as
+    * due_date. A customer's AMC dates are its own and those of its web backup, e-invoice and stock
+    * access.
+    */
+   private function amcDueDates(array $range): Builder {
+      $amcDates = CustomerData::select('acctno', 'nextamcdate as amc_date')
+         ->unionAll(CustomerBackup::select('acctno', 'next_amc_date'))
+         ->unionAll(Einvoice::select('acctno', 'next_amc_date'))
+         ->unionAll(CustomerStockAccess::select('acctno', 'next_amc_date'));
+
+      return DB::query()
+         ->fromSub($amcDates, 'amc_dates')
+         ->select('acctno as due_acctno')
+         ->selectRaw('min(amc_date) as due_date')
+         ->whereBetween('amc_date', $range)
+         ->groupBy('acctno');
    }
 
    public function updateAction($actionType, $acctno, $sourceId, $user) {

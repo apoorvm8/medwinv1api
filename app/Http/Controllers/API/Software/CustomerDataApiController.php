@@ -428,4 +428,55 @@ class CustomerDataApiController extends Controller
         }
         return response(['success' => true, 'msg' => "Customer $acctno removed successfully, services removed: $servicesRemovedStr"], Response::HTTP_OK);
     }
+
+    /**
+     * @desc Tells the software whether the customer may use a service, before it starts its work.
+     *       Checks run in order and the first one that fails is returned.
+     * @parameters acctno, service (webackup or stockaccess)
+     * @type POST
+     * @auth Private
+     */
+    public function serviceCheck(Request $request)
+    {
+        $services = ['webackup' => CustomerBackup::class, 'stockaccess' => CustomerStockAccess::class];
+
+        $validate = Validator::make($request->all(), [
+            'acctno' => 'required|numeric',
+            'service' => 'required|in:webackup,stockaccess',
+        ]);
+
+        if ($validate->fails()) {
+            return response()->json(['success' => false, 'msg' => 'Please provide valid parameters'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $acctno = $request->input('acctno');
+        $customer = CustomerData::find($acctno);
+
+        if (! $customer) {
+            return response()->json(['success' => false, 'msg' => 'Customer not found']);
+        }
+
+        if ($customer->activestatus == 'N') {
+            return response()->json(['success' => false, 'msg' => 'Customer locked']);
+        }
+
+        $serviceModel = $services[$request->input('service')];
+
+        if (! $serviceModel::where('acctno', $acctno)->exists()) {
+            return response()->json(['success' => false, 'msg' => 'Customer not subscribed to service']);
+        }
+
+        $subscription = $serviceModel::where('acctno', $acctno)->where('active', 1)->first();
+
+        if (! $subscription) {
+            return response()->json(['success' => false, 'msg' => 'Customer subscription disabled']);
+        }
+
+        // No AMC date counts as expired, same as the backup upload.
+        if (! $subscription->next_amc_date || Carbon::parse($subscription->next_amc_date)->lt(Carbon::today())) {
+            return response()->json(['success' => false, 'msg' => 'Customer subscription expired']);
+        }
+
+        return response()->json(['success' => true]);
+    }
 }
