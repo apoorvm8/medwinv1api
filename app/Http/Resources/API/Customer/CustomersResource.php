@@ -21,14 +21,14 @@ class CustomersResource extends JsonResource
             $customer["installdate"] = Carbon::parse($customer["installdate"])->format('d/m/Y');
             $customer["nextamcdate"] = Carbon::parse($customer["nextamcdate"])->format('d/m/Y');
 
-            if($customer['customer_backup']) {
-                $customer['customer_backup']['install_date'] = $customer['customer_backup']['install_date'] ? Carbon::parse($customer['customer_backup']['install_date'])->format('d/m/Y') : null;
-                $customer['customer_backup']['next_amc_date'] = $customer['customer_backup']['next_amc_date'] ? Carbon::parse($customer['customer_backup']['next_amc_date'])->format('d/m/Y') : null;
-            }
-
-            if($customer['e_invoice']) {
-                $customer['e_invoice']['install_date'] = $customer['e_invoice']['install_date'] ? Carbon::parse($customer['e_invoice']['install_date'])->format('d/m/Y') : null;
-                $customer['e_invoice']['next_amc_date'] = $customer['e_invoice']['next_amc_date'] ? Carbon::parse($customer['e_invoice']['next_amc_date'])->format('d/m/Y') : null;
+            // The services' dates go out as d/m/Y too
+            foreach(['customer_backup', 'e_invoice', 'customer_stock_access'] as $service) {
+                if($customer[$service]) {
+                    foreach(['install_date', 'next_amc_date'] as $field) {
+                        $date = $customer[$service][$field];
+                        $customer[$service][$field] = $date ? Carbon::parse($date)->format('d/m/Y') : null;
+                    }
+                }
             }
 
             $customers["data"][$key] = $customer;

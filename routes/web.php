@@ -1,10 +1,15 @@
 <?php
 
 use App\Http\Controllers\API\Software\FileApiController;
+use App\Http\Controllers\Customer\BackupController;
+use App\Http\Controllers\Customer\BackupDownloadController;
+use App\Http\Controllers\Customer\PasswordController;
+use App\Http\Controllers\Customer\SessionController;
+use App\Http\Controllers\Customer\StockController;
 use App\Http\Controllers\Web\Auth\CustomerLoginController;
 use App\Http\Controllers\Web\CustomerMsgController;
-use App\Http\Controllers\Web\CustomersController;
 use App\Http\Controllers\Web\PagesController;
+use App\Services\CustomerBackupService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -34,20 +39,29 @@ Route::get('/admin', function() {
 
 Route::group(['prefix' => 'customer'], function() {
     Route::post('/login', [CustomerLoginController::class, 'login'])->name('customer.login');
-    Route::get('/', [CustomersController::class, 'dashboard'])->name('customer.dashboard');
-    Route::get('/access-check/{service}', [CustomersController::class, 'accessCheck'])
-        ->where('service', 'backup|stock')
-        ->name('customer.accessCheck');
     Route::post('/logout', [CustomerLoginController::class, 'logout'])->name('customer.logout');
-    Route::get('/backup', [CustomersController::class, 'backup'])->name('customer.backup');
-    Route::get('/stock-data', [CustomersController::class, 'stockData'])->name('customer.stockdata');
-    Route::get('/stock-data/table', [CustomersController::class, 'stockDataTable'])->name('customer.stockdata.table');
-    Route::get('/stock-data/file-times', [CustomersController::class, 'stockDataFileTimes'])->name('customer.stockdata.fileTimes');
-    Route::post('/stock-data/refresh', [CustomersController::class, 'stockDataRefresh'])->name('customer.stockdata.refresh');
-    Route::get('/fetch-backup', [CustomersController::class, 'fetchBackup'])->name('customer.fetchbackup');
-    Route::get('/file-download/{fileId}', [CustomersController::class, 'fileDownload']);
-    Route::get('/change-password', [CustomersController::class, 'changePassword'])->name('customer.changepassword');
-    Route::put('/update-password', [CustomersController::class, 'updatePassword'])->name('customer.updatepassword');
+    Route::get('/file-download/{fileId}', BackupDownloadController::class)
+        ->middleware('auth:customer')
+        ->name('customer.file-download');
+
+    // The JSON endpoints the customer portal calls (session login, CSRF-protected like any web route).
+    Route::prefix('api')->middleware('auth:customer')->name('customer.api.')->group(function () {
+        Route::get('/session', [SessionController::class, 'show'])->name('session');
+        Route::get('/backups/{type}', [BackupController::class, 'index'])
+            ->whereIn('type', CustomerBackupService::BACKUP_TYPES)
+            ->name('backups');
+        Route::get('/stock', [StockController::class, 'index'])->name('stock');
+        Route::get('/stock/file-times', [StockController::class, 'fileTimes'])->name('stock.file-times');
+        Route::post('/stock/refresh', [StockController::class, 'refresh'])->name('stock.refresh');
+        Route::put('/password', [PasswordController::class, 'update'])->name('password');
+    });
+
+    // The customer portal is a Vue app (resources/js/customer): every page address returns the
+    // same HTML, and the app's router shows the page.
+    Route::middleware('auth:customer')->group(function () {
+        Route::view('/', 'customer.app')->name('customer.dashboard');
+        Route::view('/{page}', 'customer.app')->where('page', '(?!api/).+')->name('customer.app');
+    });
 });
 
 /*

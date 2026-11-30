@@ -6,15 +6,62 @@ use App\Models\CustomerStockAccess;
 use App\Models\FolderMaster;
 use App\Traits\HashIds;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
-use Yajra\DataTables\Facades\DataTables;
 
 class CustomerStockAccessService
 {
    use HashIds;
+
+   /** The stock table columns the customer app can sort by, and the database column behind each. */
+   public const STOCK_SORT_COLUMNS = [
+      'item_name' => 'Item_Name',
+      'company_name' => 'Company_name',
+      'mrp' => 'MRP',
+      'stock' => 'BatchQty',
+   ];
+
+   /**
+    * One page of stock for the customer app: the items in stock at the given outlets, optionally
+    * searched by item or company name, sorted by one of STOCK_SORT_COLUMNS.
+    *
+    * @param list<int> $outletIds
+    */
+   public function stockRows(array $outletIds, ?string $search, string $sort, string $direction, int $perPage): LengthAwarePaginator
+   {
+      return DB::table('stock_view_data')
+         ->select('Outlet_Id', 'Outlet_Name', 'Item_Name', 'Company_name', 'PackDesc', 'PackSize', 'MRP', 'BatchQty', 'Dateofsending', 'Timeofsending')
+         ->whereIn('Outlet_Id', $outletIds)
+         ->where('BatchQty', '>', 0)
+         ->when($search, function ($query, string $search) {
+            // As the old portal's DataTables search did: every word must appear in the item or company name.
+            foreach (preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+               $like = '%' . addcslashes($word, '%_\\') . '%';
+               $query->where(fn ($match) => $match->where('Item_Name', 'like', $like)->orWhere('Company_name', 'like', $like));
+            }
+         })
+         ->orderBy(self::STOCK_SORT_COLUMNS[$sort], $direction)
+         // Ties keep a fixed order, so no row moves between pages.
+         ->orderBy('Outlet_Id')
+         ->orderBy('Item_code')
+         ->paginate($perPage)
+         ->withQueryString();
+   }
+
+   /**
+    * When each outlet's stock CSV was last imported from the cloud, for the outlets with active stock access.
+    *
+    * @param list<int> $outletIds
+    * @return array<int, Carbon|null> keyed by outlet account number
+    */
+   public function stockFileTimes(array $outletIds): array
+   {
+      return CustomerStockAccess::whereIn('acctno', $outletIds)->where('active', 1)
+         ->pluck('last_modified_at', 'acctno')->all();
+   }
 
    /**
     * Parse uploaded stock CSV and load into stock_view_data.
@@ -348,37 +395,6 @@ class CustomerStockAccessService
       } catch (\Exception $e) {
          return null;
       }
-   }
-
-   /**
-    * Return Yajra DataTables response for stock_view_data filtered by outlet(s).
-    * $acctnoOrAcctnos: single acctno (int|string) or array of acctnos for "All".
-    * Rows with BatchQty not greater than zero (including null) are omitted.
-    */
-   public function getStockDataDataTable($acctnoOrAcctnos)
-   {
-      $query = DB::table('stock_view_data')
-         ->select('Outlet_Id', 'Outlet_Name', 'Item_Name', 'Company_name', 'PackDesc', 'PackSize', 'MRP', 'BatchQty', 'Dateofsending', 'Timeofsending');
-      if (is_array($acctnoOrAcctnos)) {
-         $query->whereIn('Outlet_Id', $acctnoOrAcctnos);
-      } else {
-         $query->where('Outlet_Id', $acctnoOrAcctnos);
-      }
-
-      $query->where('BatchQty', '>', 0);
-
-      return DataTables::of($query)
-         ->addIndexColumn()
-         ->orderColumn('Item_Name', 'Item_Name $1')
-         ->orderColumn('Company_name', 'Company_name $1')
-         ->orderColumn('MRP', 'MRP $1')
-         ->orderColumn('BatchQty', 'BatchQty $1')
-         ->editColumn('Dateofsending', function ($row) {
-            return $row->Dateofsending
-               ? Carbon::parse($row->Dateofsending)->format('d/m/y')
-               : '';
-         })
-         ->make(true);
    }
 
    public function getCustomerStockAccess($params) {

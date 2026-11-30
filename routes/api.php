@@ -32,6 +32,7 @@ Route::prefix('medwincustomer')->group(function() {
     Route::post('einvoice-status', [CustomerDataApiController::class, 'getEinvoiceStatus']);
     Route::post('einvoice-update', [CustomerDataApiController::class, 'updateEinvoice']);
     Route::post('service-update', [CustomerDataApiController::class, 'serviceUpdate']);
+    Route::post('service-check', [CustomerDataApiController::class, 'serviceCheck']);
     Route::post('delete-customer', [CustomerDataApiController::class, 'deleteCustomer']);
 });
 // END
